@@ -18,13 +18,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Scarica APK dalla Release
+      - name: Scarica APK dalle Release
+        shell: bash
         run: |
-          curl -L --fail -o repo/PathFlow-2.3.0.apk https://github.com/europealab/Pathflow/releases/download/2.3.0/PathFlow-2.3.0.apk
-          echo "9c3529a2922b349778ba544ae037e89531e2a6193d6a724497e59b6902fd303a  repo/PathFlow-2.3.0.apk" | sha256sum -c -
+          jq -r '.packages[][] | "\(.versionName) \(.apkName) \(.hash)"' repo/index-v1.json | while read -r ver name hash; do
+            curl -L --fail -o "repo/$name" "https://github.com/europealab/Pathflow/releases/download/$ver/$name"
+            echo "$hash  repo/$name" | sha256sum -c -
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
